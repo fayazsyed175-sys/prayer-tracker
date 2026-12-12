@@ -508,6 +508,22 @@ addEventListener('hashchange',render);
 render();
 
 /* ---------- connect to Firebase ---------- */
+async function diagnose(cfg){
+  note("Can't reach the shared log yet. Checking why…");
+  let msg='';
+  try{
+    const r=await fetch('https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(cfg.projectId)+'/databases/(default)/documents/rooms/'+room+'/log?pageSize=1&key='+encodeURIComponent(cfg.apiKey));
+    const j=await r.json().catch(()=>({}));
+    const e=(j.error&&(j.error.status+': '+j.error.message))||'';
+    if(r.ok){note('Firebase is reachable, so the live connection is being blocked on this network. Ticks are kept on this phone and will sync later. Try Wi-Fi or mobile data to compare.');return}
+    if(/does not exist|NOT_FOUND/i.test(e))msg='The Firestore database has not been created yet. In Firebase, open Build → Firestore Database and tap Create database (keep the ID as (default)).';
+    else if(/PERMISSION_DENIED/i.test(e)&&/disabled|has not been used|SERVICE_DISABLED/i.test(e))msg='The Firestore API is switched off for this project. In Firebase, open Build → Firestore Database and create the database.';
+    else if(/PERMISSION_DENIED|Missing or insufficient/i.test(e))msg='Firebase is refusing access. In Firebase, open Firestore Database → Rules, paste the rules again and tap Publish.';
+    else if(/API key|API_KEY/i.test(e))msg='The Firebase API key was not accepted. Check the settings in config.js.';
+    else msg='Firebase answered: '+e;
+  }catch(x){msg="This phone can't reach Firebase at all right now. Check your connection, or a content blocker or VPN.";}
+  note('Not syncing. '+msg);
+}
 function start(){
   $('#gate').classList.remove('on');$('main').style.display='';$('nav').style.display='';
   $('#invite').value=link();
@@ -515,10 +531,10 @@ function start(){
   if(!cfg||!cfg.projectId||String(cfg.apiKey).includes('PASTE')){mode='local';loadLocal();note('Saving on this phone only until the Firebase settings are added.');render();return}
   try{
     const app=initializeApp(cfg);
-    db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-  }catch(e){try{db=initializeFirestore(initializeApp(cfg),{})}catch(x){mode='local';loadLocal();note('Saving on this phone only.');render();return}}
+    db=initializeFirestore(app,{experimentalForceLongPolling:true,localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+  }catch(e){try{db=initializeFirestore(initializeApp(cfg),{experimentalForceLongPolling:true})}catch(x){mode='local';loadLocal();note('Saving on this phone only.');render();return}}
   mode='db';
-  const timer=setTimeout(()=>note("Can't reach the shared log yet. Your ticks are kept and will sync when you're online."),10000);
+  const timer=setTimeout(()=>diagnose(cfg),10000);
   onSnapshot(collection(db,'rooms',room,'log'),{includeMetadataChanges:true},s=>{const n={};for(const x of s.docs)n[x.id]=structuredClone(x.data());log=n;if(!s.metadata.fromCache){clearTimeout(timer);if(!readOnly)note('')}render()},
     e=>{clearTimeout(timer);fail(e)});
   onSnapshot(doc(db,'rooms',room,'config','main'),s=>{cfgDoc=s.exists()?structuredClone(s.data()):{};render()},()=>{});
