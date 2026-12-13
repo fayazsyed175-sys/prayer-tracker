@@ -123,6 +123,25 @@ h3{font-size:17px;margin:0;font-weight:600}
     <button class="nb" id="next" aria-label="Next day">&rarr;</button>
     <button class="nb" id="gotoday">Today</button>
   </div>
+  <style>
+  #dhikr{background:var(--deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.08' stroke-width='1.2'%3E%3Crect x='16' y='16' width='24' height='24'/%3E%3Crect x='16' y='16' width='24' height='24' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");color:#f2f7f5;border-radius:18px;padding:18px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+  #dhikr .lbl{font-size:13px;color:#e9b44c;font-weight:600;margin:0 0 6px}
+  #dhikr .dar{font-family:Amiri,serif;font-size:clamp(26px,6vw,36px);line-height:1.5;margin:0 0 4px;text-align:right}
+  #dhikr .tr{font-weight:500;margin:0 0 4px}
+  #dhikr .mn{color:#cfe2dd;font-size:15px;margin:0 0 6px}
+  #dhikr .src{color:#9fbdb6;font-size:13px;margin:0}
+  #dhikr .ctr{display:grid;justify-items:center;gap:8px}
+  #dhikr .tap{width:116px;height:116px;border-radius:50%;border:0;background:conic-gradient(#e9b44c var(--p,0%),rgba(255,255,255,.14) 0);display:grid;place-items:center;padding:7px}
+  #dhikr .tap span{width:100%;height:100%;border-radius:50%;background:var(--deep);display:grid;place-items:center;align-content:center;color:#fff;line-height:1.1}
+  #dhikr .tap b{font-size:32px;font-weight:700}
+  #dhikr .tap small{font-size:13px;color:#bcd6d0}
+  #dhikr .tap:active span{background:#0f5c54}
+  #dhikr .mini{display:flex;gap:8px;align-items:center;font-size:13px;color:#bcd6d0;flex-wrap:wrap;justify-content:center}
+  #dhikr .mini button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:10px;min-height:36px;padding:0 12px}
+  #dhikr .done{color:#e9b44c;font-weight:600}
+  @media(max-width:560px){#dhikr{grid-template-columns:minmax(0,1fr)}#dhikr .ctr{grid-template-columns:auto 1fr;justify-items:start;align-items:center}}
+  </style>
+  <div id="dhikr"></div>
   <p class="muted" id="who-line"></p>
   <div class="grid" id="groups"></div>
 </section>
@@ -313,6 +332,39 @@ const GROUPS=[
  {g:'Maghrib',l:'Maghrib',ar:'المغرب'},{g:'Isha',l:'Isha',ar:'العشاء'},
  {g:'Fast',l:'Fasting',ar:'الصيام',sub:'Sunnah fasts on Monday & Thursday'}
 ];
+const DHIKR=[
+ {ar:'سُبْحَانَ اللهِ وَبِحَمْدِهِ',tr:'SubḥānAllāhi wa biḥamdihi',mn:'Glory be to Allah, and praise be to Him. Said 100 times a day, sins are wiped away even if they are like the foam of the sea.',src:'Bukhari 6405, Muslim 2691',n:100},
+ {ar:'لَا إِلَٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',tr:'Lā ilāha illallāhu waḥdahu lā sharīka lah, lahul-mulku wa lahul-ḥamdu wa huwa ʿalā kulli shayʾin qadīr',mn:'None has the right to be worshipped but Allah alone, with no partner. His is the dominion and the praise, and He has power over all things. 100 times a day is like freeing ten slaves, with 100 good deeds written and 100 sins erased.',src:'Bukhari 3293, Muslim 2691',n:100},
+ {ar:'أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ',tr:'Astaghfirullāha wa atūbu ilayh',mn:'I seek Allah’s forgiveness and turn to Him in repentance. The Prophet ﷺ sought forgiveness a hundred times a day.',src:'Muslim 2702, Bukhari 6307',n:100},
+ {ar:'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ',tr:'SubḥānAllāhi wa biḥamdihi, subḥānAllāhil-ʿaẓīm',mn:'Glory be to Allah and praise be to Him, glory be to Allah the Magnificent. Two phrases light on the tongue, heavy on the scale and beloved to the Most Merciful.',src:'Bukhari 6406, Muslim 2694',n:33},
+ {ar:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ',tr:'Lā ḥawla wa lā quwwata illā billāh',mn:'There is no might and no power except with Allah. One of the treasures of Paradise.',src:'Bukhari 4205, Muslim 2704',n:33},
+ {ar:'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ',tr:'Allāhumma ṣalli ʿalā Muḥammad wa ʿalā āli Muḥammad',mn:'O Allah, send blessings upon Muhammad and the family of Muhammad. Whoever sends one blessing, Allah sends ten upon him.',src:'Muslim 408',n:100},
+ {ar:'سُبْحَانَ اللهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَٰهَ إِلَّا اللهُ، وَاللهُ أَكْبَرُ',tr:'SubḥānAllāh, wal-ḥamdu lillāh, wa lā ilāha illallāh, wallāhu akbar',mn:'Glory be to Allah, praise be to Allah, none is worthy of worship but Allah, and Allah is the Greatest. The most beloved words to Allah.',src:'Muslim 2137',n:33}
+];
+const dayNo=ds=>Math.round((parse(ds)-new Date(2026,0,1))/864e5);
+const dhikrFor=ds=>DHIKR[((dayNo(ds)%DHIKR.length)+DHIKR.length)%DHIKR.length];
+const PEND={},DT={};
+function dCount(w,ds){const id=w+'_'+ds.slice(0,7),dk='d'+ds.slice(8);if(PEND[id+dk]!=null)return PEND[id+dk];const m=log[id];const v=m&&m.days&&m.days[dk]&&m.days[dk].dhikr;return Number.isFinite(v)?v:0}
+function setCount(w,ds,n){
+  if(readOnly){fail({code:'permission-denied'});return}
+  n=Math.max(0,Math.min(99999,n));
+  const ym=ds.slice(0,7),dk='d'+ds.slice(8),id=w+'_'+ym;
+  log[id]=log[id]||{who:w,ym,days:{}};log[id].days=log[id].days||{};
+  (log[id].days[dk]=log[id].days[dk]||{}).dhikr=n;PEND[id+dk]=n;
+  rDhikr();
+  clearTimeout(DT[id+dk]);
+  DT[id+dk]=setTimeout(()=>{
+    if(mode==='db')setDoc(doc(db,'rooms',room,'log',id),{who:w,ym,days:{[dk]:{dhikr:n}}},{merge:true}).then(()=>{if(PEND[id+dk]===n)delete PEND[id+dk]},fail);
+    else{delete PEND[id+dk];saveLocal()}
+  },1200);
+}
+function rDhikr(){
+  const ds=S.date,w=S.who,o=W.find(x=>x!==w),D=dhikrFor(ds),c=dCount(w,ds),oc=dCount(o,ds),h=new Date().getHours();
+  const when=ds!==TODAY()?fmt(parse(ds),{weekday:'long',day:'numeric',month:'short'}):h<12?'Today · also say your morning adhkar':h>=15?'Today · also say your evening adhkar':'Today';
+  $('#dhikr').innerHTML=`<div><p class="lbl">Dhikr of the day · ${esc(when)}</p><p class="dar" lang="ar" dir="rtl">${D.ar}</p><p class="tr">${D.tr}</p><p class="mn">${D.mn}</p><p class="src">${D.src}</p></div>
+  <div class="ctr"><button class="tap" data-id="dhikr-tap" data-dhikr="1" style="--p:${Math.min(100,c/D.n*100)}%" aria-label="Count one dhikr for ${esc(name(w))}"><span><b>${c}</b><small>of ${D.n}</small></span></button>
+  <div class="mini">${c>=D.n?'<span class="done">Done for today</span>':`<span>${esc(name(w))}</span>`}<button data-id="dhikr-undo" data-dhikr="-1" aria-label="Take one off">−1</button><span>${esc(name(o))}: ${oc}</span></div></div>`;
+}
 const CATS=[['fard','Fard prayers'],['sunnah','Sunnah prayers'],['nafl','Nafl prayers'],['witr','Witr'],['tahajjud','Tahajjud'],['quran','Daily sūrahs'],['kahf','Kahf on Friday'],['fast','Sunnah fasts']];
 const FARD=DEEDS.filter(d=>d.t==='fard').map(d=>d.k);
 const DEF={};DEEDS.forEach(d=>DEF[d.k]=d.p);DEF.bonus=10;
@@ -375,6 +427,7 @@ function rToday(){
   $('#hijri').textContent=hijri(dt)+(ds===TODAY()?' · today':'');
   $('#who-line').innerHTML=`Ticking for <b style="color:${col(w)}">${esc(name(w))}</b> · ${score(w,ds)} of ${maxDay(ds)} points · all five fard earns +${pts('bonus')} bonus. Tap a name above to switch.`;
   document.documentElement.style.setProperty('--who',col(w));
+  rDhikr();
   $('#groups').innerHTML=GROUPS.map(G=>{
     const ds_=DEEDS.filter(d=>d.g===G.g&&avail(d,dt));
     const n=ds_.filter(d=>done(w,ds,d.k)).length;
@@ -489,6 +542,7 @@ function render(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.k&&t.dataset.d){setDone(t.dataset.w,t.dataset.d,t.dataset.k,done(t.dataset.w,t.dataset.d,t.dataset.k)?0:1);return}
+  if(t.dataset.dhikr){const d=+t.dataset.dhikr;setCount(S.who,S.date,dCount(S.who,S.date)+d);if(d>0&&navigator.vibrate)try{navigator.vibrate(12)}catch(x){}return}
   if(t.dataset.pick){S.who=t.dataset.pick;try{localStorage.setItem(LS+'-who',S.who)}catch(x){}render();return}
   if(t.dataset.go){S.date=t.dataset.go;S.who=t.dataset.w;location.hash='today';render();scrollTo(0,0);return}
   if(t.dataset.period){S.period=t.dataset.period;render();return}
