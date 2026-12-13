@@ -1,7 +1,6 @@
 {
   "name": "Prayer tracker",
   "short_name": "Prayers",
-  "start_url": "./",
   "display": "standalone",
   "background_color": "#0c4a44",
   "theme_color": "#0c4a44",

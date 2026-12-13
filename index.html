@@ -277,6 +277,12 @@ h3{font-size:17px;margin:0;font-weight:600}
     <p class="muted">Send this private link. Anyone who has it can see and tick this tracker, so only share it with your partner.</p>
     <div class="inv"><input id="invite" readonly aria-label="Private link"><button class="nb pri" id="copy">Copy link</button></div>
     <p class="muted" id="copied"></p>
+    <p class="muted" id="status"></p>
+  </div>
+  <div class="form">
+    <h2>Join your partner's tracker instead</h2>
+    <p class="muted">If you each made your own tracker, one of you pastes the other's private link here so you share one.</p>
+    <div class="inv"><input id="switchkey" placeholder="Paste your partner's link" autocomplete="off" aria-label="Partner's private link"><button class="nb" id="switch">Switch</button></div>
   </div>
   <div class="form">
     <h2>Put it on your home screen</h2>
@@ -391,7 +397,9 @@ function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({log,cfg:cfgDoc}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'{}');log=j.log||{};cfgDoc=j.cfg||{}}catch(e){}}
 const KEYRX=/^[A-Za-z0-9]{24,64}$/;
 let room=null;
-function readKey(){const m=(location.search+location.hash).match(/[?#&]k=([A-Za-z0-9]{24,64})/);if(m){try{localStorage.setItem(LS+'-room',m[1])}catch(e){}history.replaceState(null,'',location.pathname+(location.hash.startsWith('#k=')?'':location.hash));return m[1]}try{const k=localStorage.getItem(LS+'-room');if(k&&KEYRX.test(k))return k}catch(e){}return null}
+function keepInUrl(k){const h=location.hash.startsWith('#k=')?'':location.hash;if(new URLSearchParams(location.search).get('k')!==k)history.replaceState(null,'',location.pathname+'?k='+k+h)}
+function readKey(){const m=(location.search+location.hash).match(/[?#&]k=([A-Za-z0-9]{24,64})/);if(m){try{localStorage.setItem(LS+'-room',m[1])}catch(e){}keepInUrl(m[1]);return m[1]}try{const k=localStorage.getItem(LS+'-room');if(k&&KEYRX.test(k)){keepInUrl(k);return k}}catch(e){}return null}
+function useRoom(k){room=k;try{localStorage.setItem(LS+'-room',k)}catch(e){}keepInUrl(k)}
 function newKey(){const a=new Uint8Array(24);crypto.getRandomValues(a);const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';return Array.from(a,x=>c[x%c.length]).join('')}
 const link=()=>location.origin+location.pathname+'?k='+room;
 function fail(e){const c=e&&e.code;if(c==='permission-denied'){readOnly=true;note("This link can't save. Ask your partner to send the private link again.")}else note("That change didn't save yet. It will retry when you're back online.")}
@@ -578,9 +586,11 @@ async function diagnose(cfg){
   }catch(x){msg="This phone can't reach Firebase at all right now. Check your connection, or a content blocker or VPN.";}
   note('Not syncing. '+msg);
 }
+let synced=false;
+function showStatus(){const el=$('#status');if(el)el.textContent='This tracker’s code ends in '+room.slice(-4)+(mode!=='db'?' · saving on this phone only':synced?' · synced':' · not synced yet')+'. Your partner’s should end in the same 4 letters.'}
 function start(){
   $('#gate').classList.remove('on');$('main').style.display='';$('nav').style.display='';
-  $('#invite').value=link();
+  $('#invite').value=link();showStatus();
   const cfg=window.FIREBASE_CONFIG;
   if(!cfg||!cfg.projectId||String(cfg.apiKey).includes('PASTE')){mode='local';loadLocal();note('Saving on this phone only until the Firebase settings are added.');render();return}
   try{
@@ -589,14 +599,15 @@ function start(){
   }catch(e){try{db=initializeFirestore(initializeApp(cfg),{experimentalForceLongPolling:true})}catch(x){mode='local';loadLocal();note('Saving on this phone only.');render();return}}
   mode='db';
   const timer=setTimeout(()=>diagnose(cfg),10000);
-  onSnapshot(collection(db,'rooms',room,'log'),{includeMetadataChanges:true},s=>{const n={};for(const x of s.docs)n[x.id]=structuredClone(x.data());log=n;if(!s.metadata.fromCache){clearTimeout(timer);if(!readOnly)note('')}render()},
+  onSnapshot(collection(db,'rooms',room,'log'),{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache){synced=true;showStatus()}const n={};for(const x of s.docs)n[x.id]=structuredClone(x.data());log=n;if(!s.metadata.fromCache){clearTimeout(timer);if(!readOnly)note('')}render()},
     e=>{clearTimeout(timer);fail(e)});
   onSnapshot(doc(db,'rooms',room,'config','main'),s=>{cfgDoc=s.exists()?structuredClone(s.data()):{};render()},()=>{});
 }
 document.addEventListener('click',e=>{
   const id=e.target.closest('button')?.id;
-  if(id==='newroom'){room=newKey();try{localStorage.setItem(LS+'-room',room)}catch(x){}start();location.hash='setup'}
-  else if(id==='join'){const m=$('#joinkey').value.match(/k=([A-Za-z0-9]{24,64})/)||$('#joinkey').value.trim().match(/^([A-Za-z0-9]{24,64})$/);if(m){room=m[1];try{localStorage.setItem(LS+'-room',room)}catch(x){}start()}else $('#joinkey').setCustomValidity('That link looks incomplete'),$('#joinkey').reportValidity()}
+  if(id==='newroom'){useRoom(newKey());start();location.hash='setup'}
+  else if(id==='join'){const m=$('#joinkey').value.match(/k=([A-Za-z0-9]{24,64})/)||$('#joinkey').value.trim().match(/^([A-Za-z0-9]{24,64})$/);if(m){useRoom(m[1]);start()}else $('#joinkey').setCustomValidity('That link looks incomplete'),$('#joinkey').reportValidity()}
+  else if(id==='switch'){const v=$('#switchkey').value.trim(),m=v.match(/k=([A-Za-z0-9]{24,64})/)||v.match(/^([A-Za-z0-9]{24,64})$/);if(m){useRoom(m[1]);location.reload()}else{$('#switchkey').setCustomValidity('That link looks incomplete');$('#switchkey').reportValidity()}}
   else if(id==='copy'){navigator.clipboard.writeText(link()).then(()=>$('#copied').textContent='Copied. Paste it in a message to your partner.',()=>{$('#invite').select();$('#copied').textContent='Select the link and copy it.'})}
 });
 room=readKey();
