@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Prayer tracker admin</title>
+<meta name="theme-color" content="#0c4a44">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#0a1615);--card:light-dark(#fff,#112220);--ink:light-dark(#13211f,#e6efec);--mute:light-dark(#5b6b68,#93a8a3);--line:light-dark(#dde5e2,#213633);--deep:light-dark(#0c4a44,#0a302c);--pa:light-dark(#12837a,#3cc2b0);--pb:light-dark(#bf5236,#f08a6c);--gold:light-dark(#a86e08,#e9b44c);--soft:light-dark(#e9f0ed,#16302d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Readex Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--deep);color:#f2f7f5;padding:20px 0}
+header h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.1;font-weight:600}
+header p{margin:4px 0 0;color:#bcd6d0;font-size:15px}
+.hb{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}.hb>div{flex:1}
+.nb{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-weight:500;cursor:pointer}
+.nb.pri{background:var(--deep);color:#fff;border-color:var(--deep)}
+header .nb{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+#login{max-width:420px;margin:32px auto}
+#login label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+#login input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+#msg{color:var(--pb);min-height:1.5em;font-size:14px}
+main{padding:16px 0 56px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-bottom:16px}
+.kpis b{display:block;font-size:34px;line-height:1.1;font-weight:600}
+.kpis span{color:var(--mute);font-size:14px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;min-height:44px;padding:0 14px;font-weight:500;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+#q{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px;flex:1 1 200px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:end;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.who{display:flex;gap:6px;align-items:center}.who i{width:9px;height:9px;border-radius:50%;flex:none}
+.rank{color:var(--gold);font-weight:700}
+.muted{color:var(--mute);font-size:14px}
+h2{font-size:22px;margin:20px 0 10px;font-weight:600}
+#detail{margin-top:16px}
+.days{display:grid;gap:6px}
+.dr{display:grid;grid-template-columns:5.5em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.dr .t{display:flex;align-items:center;gap:6px}.dr .t i{height:12px;border-radius:6px;display:block}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-top:12px}
+.cats div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap hb"><div><h1>Admin</h1><p id="sub">Every tracker and score, live</p></div><button class="nb" id="out" hidden>Sign out</button></div></header>
+<div class="wrap">
+  <form id="login" class="card" hidden>
+    <h2 style="margin-top:0">Sign in</h2>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <p id="msg" role="alert"></p>
+    <button class="nb pri" type="submit">Sign in</button>
+  </form>
+</div>
+<main class="wrap" id="app" hidden>
+  <div class="kpis">
+    <div class="card"><b id="k1">–</b><span>Trackers</span></div>
+    <div class="card"><b id="k2">–</b><span>People</span></div>
+    <div class="card"><b id="k3">–</b><span>Active today</span></div>
+    <div class="card"><b id="k4">–</b><span>Points this week, everyone</span></div>
+  </div>
+  <div class="bar"><div class="seg" id="per"></div><input id="q" placeholder="Search by name" aria-label="Search by name"></div>
+  <p class="muted" id="state">Loading…</p>
+  <div class="scroll"><table id="tab"></table></div>
+  <section id="detail" class="card" hidden></section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collectionGroup, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const TODAY=()=>ymd(new Date());
+const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
+const DEEDS=[
+ {k:'tahajjud',g:'Night',n:'Tahajjud',r:'2–12',t:'tahajjud',p:10,c:'Tahajjud'},
+ {k:'fajr_s',g:'Fajr',n:'Sunnah',r:2,t:'sunnah',p:5,c:'S2'},
+ {k:'fajr_f',g:'Fajr',n:'Fard',r:2,t:'fard',p:10,c:'F2'},
+ {k:'yaseen',g:'Fajr',n:'Sūrah Yāsīn',ar:'يس',t:'quran',p:5,c:'Yāsīn'},
+ {k:'dhuhr_s1',g:'Dhuhr',n:'Sunnah',r:4,t:'sunnah',p:5,c:'S4'},
+ {k:'dhuhr_f',g:'Dhuhr',n:'Fard',r:4,t:'fard',p:10,c:'F4'},
+ {k:'dhuhr_s2',g:'Dhuhr',n:'Sunnah',r:2,t:'sunnah',p:5,c:'S2'},
+ {k:'dhuhr_n',g:'Dhuhr',n:'Nafl',r:2,t:'nafl',p:2,c:'N2'},
+ {k:'rahman',g:'Dhuhr',n:'Sūrah ar-Raḥmān',ar:'الرحمن',t:'quran',p:5,c:'Raḥmān'},
+ {k:'kahf',g:'Dhuhr',n:'Sūrah al-Kahf',ar:'الكهف',t:'kahf',p:10,c:'Kahf',day:'fri',note:'Fridays'},
+ {k:'asr_s',g:'Asr',n:'Sunnah',r:4,t:'sunnah',p:3,c:'S4',note:'ghair muʾakkadah'},
+ {k:'asr_f',g:'Asr',n:'Fard',r:4,t:'fard',p:10,c:'F4'},
+ {k:'naba',g:'Asr',n:'Sūrah an-Nabaʾ',ar:'النبأ',t:'quran',p:5,c:'Nabaʾ'},
+ {k:'mag_f',g:'Maghrib',n:'Fard',r:3,t:'fard',p:10,c:'F3'},
+ {k:'mag_s',g:'Maghrib',n:'Sunnah',r:2,t:'sunnah',p:5,c:'S2'},
+ {k:'mag_n',g:'Maghrib',n:'Nafl',r:2,t:'nafl',p:2,c:'N2'},
+ {k:'waqiah',g:'Maghrib',n:'Sūrah al-Wāqiʿah',ar:'الواقعة',t:'quran',p:5,c:'Wāqiʿah'},
+ {k:'isha_s1',g:'Isha',n:'Sunnah',r:4,t:'sunnah',p:3,c:'S4',note:'ghair muʾakkadah'},
+ {k:'isha_f',g:'Isha',n:'Fard',r:4,t:'fard',p:10,c:'F4'},
+ {k:'isha_s2',g:'Isha',n:'Sunnah',r:2,t:'sunnah',p:5,c:'S2'},
+ {k:'isha_n',g:'Isha',n:'Nafl',r:2,t:'nafl',p:2,c:'N2'},
+ {k:'witr',g:'Isha',n:'Witr',r:3,t:'witr',p:8,c:'Witr'},
+ {k:'mulk',g:'Isha',n:'Sūrah al-Mulk',ar:'الملك',t:'quran',p:5,c:'Mulk'},
+ {k:'fast',g:'Fast',n:'Sunnah fast',t:'fast',p:15,c:'Fast',day:'mt',note:'Monday & Thursday'}
+];
+const FARD=DEEDS.filter(d=>d.t==='fard').map(d=>d.k);
+const DEF={};DEEDS.forEach(d=>DEF[d.k]=d.p);DEF.bonus=10;
+const avail=(d,dt)=>{const g=dt.getDay();return d.day==='fri'?g===5:d.day==='mt'?(g===1||g===4):true};
+const CATS=[['fard','Fard'],['sunnah','Sunnah'],['nafl','Nafl'],['witr','Witr'],['tahajjud','Tahajjud'],['quran','Sūrahs'],['kahf','Kahf'],['fast','Fasts']];
+
+let logs={},cfgs={},per='week',sel=null;
+const R=room=>{const c=cfgs[room]||{};return{name:w=>(c.names&&typeof c.names[w]==='string'&&c.names[w].trim())||(w==='a'?'Person 1':'Person 2'),pts:k=>{const v=c.pts&&c.pts[k];return Number.isFinite(v)?v:DEF[k]}}};
+const dayRec=(room,w,ds)=>{const m=logs[room]&&logs[room][w+'_'+ds.slice(0,7)];return m&&m.days&&m.days['d'+ds.slice(8)]};
+function score(room,w,ds){const r=dayRec(room,w,ds);if(!r)return 0;const P=R(room).pts,dt=parse(ds);let s=0,f=0;for(const d of DEEDS)if(avail(d,dt)&&r[d.k]===1){s+=P(d.k);if(d.t==='fard')f++}return s+(f===5?P('bonus'):0)}
+const allFard=(room,w,ds)=>{const r=dayRec(room,w,ds);return !!r&&FARD.every(k=>r[k]===1)};
+function firstDay(room){let f=TODAY();for(const[id,o]of Object.entries(logs[room]||{}))for(const[dk,v]of Object.entries(o.days||{}))if(Object.values(v||{}).some(x=>x===1||(typeof x==='number'&&x>0))){const ds=id.slice(2)+'-'+dk.slice(1);if(ds<f)f=ds}return f}
+function lastDay(room,w){let l='';for(const[id,o]of Object.entries(logs[room]||{})){if(!id.startsWith(w+'_'))continue;for(const[dk,v]of Object.entries(o.days||{}))if(Object.values(v||{}).some(x=>x===1||(typeof x==='number'&&x>0))){const ds=id.slice(2)+'-'+dk.slice(1);if(ds>l)l=ds}}return l}
+function range(p,room){const t=new Date();t.setHours(0,0,0,0);if(p==='week')return[addD(t,-((t.getDay()+6)%7)),t];if(p==='month')return[new Date(t.getFullYear(),t.getMonth(),1),t];if(p==='year')return[new Date(t.getFullYear(),0,1),t];return[parse(firstDay(room)),t]}
+function sum(room,w,p){const[s,e]=range(p,room);let n=0;for(let d=new Date(s);d<=e;d=addD(d,1))n+=score(room,w,ymd(d));return n}
+function streak(room,w){let d=parse(TODAY());if(!allFard(room,w,TODAY()))d=addD(d,-1);let c=0;while(allFard(room,w,ymd(d))){c++;d=addD(d,-1)}return c}
+function people(){const out=[];for(const room of new Set([...Object.keys(logs),...Object.keys(cfgs)]))for(const w of['a','b']){const last=lastDay(room,w);if(!last&&!(cfgs[room]&&cfgs[room].names&&cfgs[room].names[w]))continue;out.push({room,w,name:R(room).name(w),last,pts:sum(room,w,per),streak:streak(room,w),dhikr:(dayRec(room,w,TODAY())||{}).dhikr||0})}return out}
+
+function render(){
+  $('#per').innerHTML=[['week','This week'],['month','This month'],['year','This year'],['all','All time']].map(([k,l])=>`<button data-per="${k}" aria-pressed="${per===k}">${l}</button>`).join('');
+  const all=people(),q=$('#q').value.trim().toLowerCase(),t=TODAY();
+  const rooms=new Set(all.map(p=>p.room));
+  $('#k1').textContent=rooms.size;$('#k2').textContent=all.length;$('#k3').textContent=all.filter(p=>p.last===t).length;
+  $('#k4').textContent=per==='week'?all.reduce((a,p)=>a+p.pts,0):all.reduce((a,p)=>a+sum(p.room,p.w,'week'),0);
+  const list=all.filter(p=>!q||p.name.toLowerCase().includes(q)).sort((a,b)=>b.pts-a.pts);
+  $('#tab').innerHTML=`<thead><tr><th>#</th><th>Name</th><th>Tracker</th><th class="n">Points</th><th class="n">Fard streak</th><th class="n">Dhikr today</th><th>Last active</th></tr></thead><tbody>`+
+    list.map((p,i)=>`<tr data-room="${esc(p.room)}" tabindex="0"><td class="rank">${i+1}</td><td><span class="who"><i style="background:${p.w==='a'?'var(--pa)':'var(--pb)'}"></i>${esc(p.name)}</span></td><td class="muted">${esc(R(p.room).name('a'))} &amp; ${esc(R(p.room).name('b'))} · …${esc(p.room.slice(-4))}</td><td class="n"><b>${p.pts}</b></td><td class="n">${p.streak}</td><td class="n">${p.dhikr}</td><td>${p.last?(p.last===t?'Today':esc(fmt(parse(p.last),{day:'numeric',month:'short'}))):'–'}</td></tr>`).join('')+'</tbody>';
+  if(sel)detail(sel);
+}
+function detail(room){
+  sel=room;const N=R(room).name,el=$('#detail');el.hidden=false;
+  let rows='';const mx=Math.max(1,...[...Array(14)].flatMap((_,i)=>['a','b'].map(w=>score(room,w,ymd(addD(new Date(),-i))))));
+  for(let i=13;i>=0;i--){const d=addD(new Date(),-i),ds=ymd(d);rows+=`<div class="dr"><span class="muted">${esc(fmt(d,{weekday:'short',day:'numeric'}))}</span>${['a','b'].map(w=>{const s=score(room,w,ds);return `<span class="t"><i style="width:${s/mx*100}%;background:${w==='a'?'var(--pa)':'var(--pb)'}"></i>${s}</span>`}).join('')}</div>`}
+  const cats=w=>{const c={};const[s,e]=range('all',room);for(let d=new Date(s);d<=e;d=addD(d,1)){const ds=ymd(d),r=dayRec(room,w,ds);if(r)for(const x of DEEDS)if(avail(x,d)&&r[x.k]===1)c[x.t]=(c[x.t]||0)+1}return CATS.map(([k,l])=>`<div><b>${c[k]||0}</b> ${l}</div>`).join('')};
+  el.innerHTML=`<div class="hb"><div><h2 style="margin:0">${esc(N('a'))} &amp; ${esc(N('b'))}</h2><p class="muted">Tracker …${esc(room.slice(-4))} · since ${esc(fmt(parse(firstDay(room)),{day:'numeric',month:'short',year:'numeric'}))}</p></div><button class="nb" id="close">Close</button></div>
+  <h2>Last 14 days</h2><div class="dr muted"><span></span><span>${esc(N('a'))}</span><span>${esc(N('b'))}</span></div><div class="days">${rows}</div>
+  <h2>All-time deeds</h2><p class="muted">${esc(N('a'))}</p><div class="cats">${cats('a')}</div><p class="muted" style="margin-top:12px">${esc(N('b'))}</p><div class="cats">${cats('b')}</div>`;
+}
+
+const app=initializeApp(window.FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app);
+let unsub=[];
+onAuthStateChanged(auth,u=>{
+  unsub.forEach(f=>f());unsub=[];
+  $('#login').hidden=!!u;$('#app').hidden=!u;$('#out').hidden=!u;
+  if(!u)return;
+  $('#sub').textContent='Signed in as '+(u.email||'admin');
+  const err=e=>{$('#state').textContent=e&&e.code==='permission-denied'?'This account is not the admin. Check that the Firestore rules contain this account’s UID: '+u.uid:'Could not load: '+(e&&e.message||e)};
+  unsub.push(onSnapshot(collectionGroup(db,'log'),s=>{const n={};for(const d of s.docs){const room=d.ref.parent.parent.id;(n[room]=n[room]||{})[d.id]=d.data()}logs=n;$('#state').textContent='Live. Tap a row to see that tracker.';render()},err));
+  unsub.push(onSnapshot(collectionGroup(db,'config'),s=>{const n={};for(const d of s.docs)n[d.ref.parent.parent.id]=d.data();cfgs=n;render()},()=>{}));
+});
+$('#login').addEventListener('submit',e=>{e.preventDefault();$('#msg').textContent='';signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value).catch(x=>{$('#msg').textContent=/invalid|wrong|not-found|credential/.test(x.code)?'Wrong email or password.':x.code==='auth/too-many-requests'?'Too many tries. Wait a few minutes.':'Could not sign in: '+x.code})});
+$('#out').addEventListener('click',()=>signOut(auth));
+$('#q').addEventListener('input',render);
+document.addEventListener('click',e=>{const p=e.target.closest('[data-per]');if(p){per=p.dataset.per;render();return}if(e.target.closest('#close')){sel=null;$('#detail').hidden=true;return}const r=e.target.closest('tr[data-room]');if(r){detail(r.dataset.room);$('#detail').scrollIntoView({behavior:'smooth'})}});
+document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('tr[data-room]');if(r&&e.key==='Enter')detail(r.dataset.room)});
+}
+</script>
+</body>
+</html>
